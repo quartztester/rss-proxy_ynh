@@ -4,7 +4,7 @@ It shall NOT be edited by hand.
 -->
 
 <h1>
-  <img src="https://raw.githubusercontent.com/YunoHost/apps/main/logos/rss-proxy.png" width="32px" alt="Logo of RSS-Proxy">
+  <img src="logos/rss-proxy.png" width="32px" alt="Logo of RSS-Proxy">
   RSS-Proxy, packaged for YunoHost
 </h1>
 
