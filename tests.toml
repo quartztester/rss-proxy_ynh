@@ -1,0 +1,14 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/tests.v1.schema.json
+
+test_format = 1.0
+
+[default]
+
+    [default.curl_tests]
+        [default.curl_tests.root]
+        path = "/"
+        expect_title = "RSS-proxy - Free smart RSS Feed Generator from any Website"
+
+        [default.curl_tests.settings]
+        path = "/api/legacy/settings"
+        expect_return_code = 200

@@ -1,0 +1,64 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# INITIALIZE AND STORE SETTINGS
+#=================================================
+
+ynh_app_setting_set_default --key=jwt_secret --value="$(ynh_string_random --length=48)"
+ynh_app_setting_set_default --key=timezone --value="UTC"
+compute_base_href
+
+#=================================================
+# SETUP THE APP CACHE DIR
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+deploy_artifacts
+
+#=================================================
+# APP INITIAL CONFIGURATION
+#=================================================
+ynh_script_progression "Adding $app's configuration files..."
+
+mkdir -p "/etc/$app"
+ynh_config_add --template="env" --destination="/etc/$app/env"
+chmod 600 "/etc/$app/env"
+chown root:root "/etc/$app/env"
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+ynh_config_add_nginx
+
+ynh_config_add_systemd
+
+mkdir -p "/var/log/$app"
+chown "$app:$app" "/var/log/$app"
+touch "/var/log/$app/$app.log"
+chown "$app:$app" "/var/log/$app/$app.log"
+
+yunohost service add "$app" --description="RSS-Proxy web-to-feed generator" --log="/var/log/$app/$app.log"
+
+ynh_config_add_logrotate
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start" --wait_until="Started RichRssApplicationKt" --timeout=120
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Installation of $app completed"

@@ -1,0 +1,55 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "rss-proxy"
+name = "RSS-Proxy"
+description.en = "Create RSS, Atom and JSON feeds from any website using CSS selectors"
+description.fr = "Créez des flux RSS, Atom et JSON depuis n'importe quel site via des sélecteurs CSS"
+
+version = "2.1.1~ynh1"
+
+maintainers = ["damoeb"]
+
+[upstream]
+license = "GPL-3.0"
+website = "https://rssproxy.migor.org"
+code = "https://github.com/damoeb/rss-proxy"
+
+[integration]
+yunohost = ">= 12.0.5"
+helpers_version = "2.1"
+architectures = "all"
+multi_instance = true
+
+ldap = "not_relevant"
+sso = "not_relevant"
+
+disk = "200M"
+ram.build = "300M"
+ram.runtime = "512M"
+
+[install]
+    [install.domain]
+    type = "domain"
+
+    [install.path]
+    type = "path"
+    default = "/rssproxy"
+
+    [install.init_main_permission]
+    type = "group"
+    default = "visitors"
+
+[resources]
+    [resources.system_user]
+
+    [resources.install_dir]
+
+    [resources.permissions]
+    main.url = "/"
+
+    [resources.ports]
+
+    [resources.apt]
+    packages = "default-jre-headless"
