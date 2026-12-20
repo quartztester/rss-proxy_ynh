@@ -21,6 +21,8 @@ ynh_script_progression "Ensuring downward compatibility..."
 
 ynh_app_setting_set_default --key=jwt_secret --value="$(ynh_string_random --length=48)"
 ynh_app_setting_set_default --key=timezone --value="UTC"
+export jwt_secret="$(ynh_app_setting_get --key=jwt_secret)"
+export timezone="$(ynh_app_setting_get --key=timezone)"
 compute_base_href
 
 #=================================================
