@@ -18,3 +18,8 @@ The frontend is pinned to the upstream `2.1.1` image layers by sha256 digest in
 removed from GitHub, so updates are manual: pull new layer digests from the
 registry API, update `JAR_LAYER`/`PUBLIC_LAYER` and the manifest version, then
 `yunohost app upgrade`.
+
+After any change to `conf/nginx.conf`, verify the subpath frontend rewrite on a
+subdir install (CI curl checks do not cover it):
+
+    curl -s https://example.tld/rss-proxy/ | grep '<base href="/rss-proxy/">'
