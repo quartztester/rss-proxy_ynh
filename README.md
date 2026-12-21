@@ -18,6 +18,10 @@ Create RSS, Atom and JSON feeds from any website using CSS selectors
 <a href="https://github.com/YunoHost-Apps/rss-proxy_ynh/issues"><img height="100px" src="https://github.com/YunoHost/yunohost-artwork/raw/refs/heads/main/badges/neopossum-badges/badge_report_an_issue.svg"/></a>
 </div>
 
+<div align="center">
+  <a href="doc/screenshots/rss-proxy.png"><img height="400px" title="rss-proxy web UI" src="doc/screenshots/rss-proxy.png"/></a>
+</div>
+
 ## 📦 Developer info
 
 [![Automatic tests level](https://apps.yunohost.org/badge/cilevel/rss-proxy)](https://ci-apps.yunohost.org/ci/apps/rss-proxy/)
