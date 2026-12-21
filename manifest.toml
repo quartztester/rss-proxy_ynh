@@ -80,7 +80,7 @@ ram.runtime = "768M"
     [resources.ports]
 
     [resources.apt]
-    packages = ["default-jre-headless", "postgresql", "postgresql-15-postgis-3 | postgresql-17-postgis-3"]
+    packages = ["default-jre-headless", "postgresql", "postgresql-postgis"]
 
     [resources.database]
     type = "postgresql"
