@@ -35,12 +35,16 @@ ynh_config_add --template="env" --destination="/etc/$app/env"
 chmod 600 "/etc/$app/env"
 chown root:root "/etc/$app/env"
 
+# config.json carries the public apiUrl the SPA calls
+ynh_config_add --template="config.json" --destination="$install_dir/static/config.json" \
+	--owner="$app" --group="$app"
+
 #=================================================
 # START SYSTEMD SERVICE
 #=================================================
 ynh_script_progression "Starting $app's systemd service..."
 
-ynh_systemctl --service="$app" --action="start" --wait_until="Started RichRssApplicationKt" --timeout=120
+ynh_systemctl --service="$app" --action="start" --wait_until="Started FeedlessApplicationKt" --timeout=300
 
 #=================================================
 # END OF SCRIPT

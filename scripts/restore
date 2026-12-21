@@ -18,6 +18,13 @@ ynh_restore "$install_dir"
 chown -R "$app:www-data" "$install_dir"
 
 #=================================================
+# RESTORE THE POSTGRESQL DATABASE
+#=================================================
+ynh_script_progression "Restoring the PostgreSQL database..."
+
+ynh_psql_execute_file_as_root --file="./db.sql" --database="$db_name"
+
+#=================================================
 # RESTORE SYSTEM CONFIGURATION
 #=================================================
 ynh_script_progression "Restoring system configurations related to $app..."
@@ -43,7 +50,7 @@ chown "$app:$app" "/var/log/$app/$app.log"
 #=================================================
 ynh_script_progression "Reloading NGINX web server and $app's service..."
 
-ynh_systemctl --service="$app" --action="start" --wait_until="Started RichRssApplicationKt" --timeout=120
+ynh_systemctl --service="$app" --action="start" --wait_until="Started FeedlessApplicationKt" --timeout=300
 
 ynh_systemctl --service=nginx --action=reload
 

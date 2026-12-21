@@ -12,9 +12,14 @@ source /usr/share/yunohost/helpers
 #=================================================
 
 ynh_app_setting_set_default --key=jwt_secret --value="$(ynh_string_random --length=48)"
+ynh_app_setting_set_default --key=actuator_secret --value="$(ynh_string_random --length=24)"
 ynh_app_setting_set_default --key=timezone --value="UTC"
+ynh_app_setting_set_default --key=root_secret_key --value="${admin_password:-$(ynh_string_random --length=24)}"
 export jwt_secret="$(ynh_app_setting_get --key=jwt_secret)"
 export timezone="$(ynh_app_setting_get --key=timezone)"
+export admin_email="$(ynh_app_setting_get --key=admin_email)"
+export actuator_secret="$(ynh_app_setting_get --key=actuator_secret)"
+export root_secret_key="$(ynh_app_setting_get --key=root_secret_key)"
 compute_base_href
 
 #=================================================
@@ -22,7 +27,24 @@ compute_base_href
 #=================================================
 ynh_script_progression "Setting up source files..."
 
-deploy_artifacts
+ynh_setup_source --dest_dir="$install_dir"
+ynh_setup_source --dest_dir="$install_dir/static" --source_id="frontend"
+
+# Tells the SPA which API origin + product skin to use
+ynh_config_add --template="config.json" --destination="$install_dir/static/config.json" \
+	--owner="$app" --group="$app"
+
+chown -R "$app:www-data" "$install_dir"
+
+#=================================================
+# DATABASE
+#=================================================
+ynh_script_progression "Configuring PostgreSQL database..."
+
+# The app's own connection init runs CREATE EXTENSION on every startup, which
+# only works if the app role owns the extension; create it as superuser once.
+ynh_psql_execute_as_root --database="$db_name" --sql=\
+	"CREATE EXTENSION IF NOT EXISTS postgis; ALTER EXTENSION postgis OWNER TO $db_user;"
 
 #=================================================
 # APP INITIAL CONFIGURATION
@@ -57,7 +79,7 @@ ynh_config_add_logrotate
 #=================================================
 ynh_script_progression "Starting $app's systemd service..."
 
-ynh_systemctl --service="$app" --action="start" --wait_until="Started RichRssApplicationKt" --timeout=120
+ynh_systemctl --service="$app" --action="start" --wait_until="Started FeedlessApplicationKt" --timeout=300
 
 #=================================================
 # END OF SCRIPT

@@ -4,7 +4,7 @@ et l'application émet un flux qui se met à jour avec la page.
 
 Elle peut aussi filtrer des flux existants.
 
-Note : le moteur (feedless-core) n'est distribué par son auteur que sous forme de
-couches de conteneur ; ce paquet télécharge le jar verrouillé et vérifié, et le fait
-tourner nativement sur une machine Java du système. Aucune base de données : les
-flux générés sont sans état.
+Note : ce paquet exécute feedless-core (le successeur maintenu de rss-proxy)
+nativement depuis un jar de release vérifié, avec une base PostgreSQL.
+La génération de flux via /api/w2f est anonyme ; l'interface web possède sa
+propre connexion interne, distincte du SSO YunoHost.

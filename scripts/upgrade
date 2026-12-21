@@ -20,9 +20,15 @@ ynh_systemctl --service="$app" --action="stop"
 ynh_script_progression "Ensuring downward compatibility..."
 
 ynh_app_setting_set_default --key=jwt_secret --value="$(ynh_string_random --length=48)"
+ynh_app_setting_set_default --key=actuator_secret --value="$(ynh_string_random --length=24)"
 ynh_app_setting_set_default --key=timezone --value="UTC"
+ynh_app_setting_set_default --key=admin_email --value="admin@localhost"
+ynh_app_setting_set_default --key=root_secret_key --value="$(ynh_string_random --length=24)"
 export jwt_secret="$(ynh_app_setting_get --key=jwt_secret)"
 export timezone="$(ynh_app_setting_get --key=timezone)"
+export admin_email="$(ynh_app_setting_get --key=admin_email)"
+export actuator_secret="$(ynh_app_setting_get --key=actuator_secret)"
+export root_secret_key="$(ynh_app_setting_get --key=root_secret_key)"
 compute_base_href
 
 #=================================================
@@ -30,13 +36,28 @@ compute_base_href
 #=================================================
 ynh_script_progression "Upgrading source files..."
 
-deploy_artifacts
+ynh_setup_source --dest_dir="$install_dir"
+ynh_setup_source --dest_dir="$install_dir/static" --source_id="frontend"
+
+ynh_config_add --template="config.json" --destination="$install_dir/static/config.json" \
+	--owner="$app" --group="$app"
+
+chown -R "$app:www-data" "$install_dir"
+
+#=================================================
+# DATABASE
+#=================================================
+ynh_script_progression "Configuring PostgreSQL database..."
+
+ynh_psql_execute_as_root --database="$db_name" --sql=\
+	"CREATE EXTENSION IF NOT EXISTS postgis; ALTER EXTENSION postgis OWNER TO $db_user;"
 
 #=================================================
 # UPDATE A CONFIG FILE
 #=================================================
 ynh_script_progression "Updating $app's configuration files..."
 
+mkdir -p "/etc/$app"
 ynh_config_add --template="env" --destination="/etc/$app/env"
 chmod 600 "/etc/$app/env"
 chown root:root "/etc/$app/env"
@@ -64,7 +85,7 @@ ynh_config_add_logrotate
 #=================================================
 ynh_script_progression "Starting $app's systemd service..."
 
-ynh_systemctl --service="$app" --action="start" --wait_until="Started RichRssApplicationKt" --timeout=120
+ynh_systemctl --service="$app" --action="start" --wait_until="Started FeedlessApplicationKt" --timeout=300
 
 #=================================================
 # END OF SCRIPT

@@ -5,10 +5,14 @@ test_format = 1.0
 [default]
 
     [default.curl_tests]
-        [default.curl_tests.root]
+        [default.curl_tests.ui]
         path = "/"
-        expect_title = "RSS-proxy - Free smart RSS Feed Generator from any Website"
+        expect_return_code = 200
 
-        [default.curl_tests.settings]
-        path = "/api/legacy/settings"
+        [default.curl_tests.health]
+        path = "/actuator/health"
+        expect_return_code = 200
+
+        [default.curl_tests.web_to_feed]
+        path = "/api/w2f?link=https://example.com/&linkXPath=//a&context=.&contextXPath=//body"
         expect_return_code = 200

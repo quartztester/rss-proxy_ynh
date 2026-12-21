@@ -7,14 +7,14 @@ name = "RSS-Proxy"
 description.en = "Create RSS, Atom and JSON feeds from any website using CSS selectors"
 description.fr = "Créez des flux RSS, Atom et JSON depuis n'importe quel site via des sélecteurs CSS"
 
-version = "2.1.1~ynh1"
+version = "0.3.0~ynh1"
 
 maintainers = ["damoeb"]
 
 [upstream]
 license = "GPL-3.0"
 website = "https://rssproxy.migor.org"
-code = "https://github.com/damoeb/rss-proxy"
+code = "https://github.com/quartztester/feedless"
 
 [integration]
 yunohost = ">= 12.0.5"
@@ -25,9 +25,9 @@ multi_instance = true
 ldap = "not_relevant"
 sso = "not_relevant"
 
-disk = "200M"
+disk = "500M"
 ram.build = "300M"
-ram.runtime = "512M"
+ram.runtime = "768M"
 
 [install]
     [install.domain]
@@ -41,7 +41,35 @@ ram.runtime = "512M"
     type = "group"
     default = "visitors"
 
+    [install.admin_email]
+    ask.en = "Admin account email"
+    ask.fr = "Email du compte administrateur"
+    type = "string"
+    example = "you@example.com"
+    default = "admin@localhost"
+
+    [install.admin_password]
+    ask.en = "Admin account password (app login, not YunoHost SSO)"
+    ask.fr = "Mot de passe du compte administrateur (connexion app, pas le SSO YunoHost)"
+    type = "password"
+    optional = true
+
 [resources]
+    [resources.sources]
+        [resources.sources.main]
+        url = "https://github.com/quartztester/feedless/releases/download/v0.3.1/app-0.3.1.tar.gz"
+        sha256 = "REPLACE_ME_JAR"
+        autoupdate.strategy = "latest_github_release"
+        autoupdate.upstream = "https://github.com/quartztester/feedless"
+        autoupdate.asset = "^app-.*\\.tar\\.gz$"
+
+        [resources.sources.frontend]
+        url = "https://github.com/quartztester/feedless/releases/download/v0.3.1/frontend-0.3.1.tar.gz"
+        sha256 = "REPLACE_ME_FE"
+        autoupdate.strategy = "latest_github_release"
+        autoupdate.upstream = "https://github.com/quartztester/feedless"
+        autoupdate.asset = "^frontend-.*\\.tar\\.gz$"
+
     [resources.system_user]
 
     [resources.install_dir]
@@ -52,4 +80,7 @@ ram.runtime = "512M"
     [resources.ports]
 
     [resources.apt]
-    packages = "default-jre-headless"
+    packages = ["default-jre-headless", "postgresql"]
+
+    [resources.database]
+    type = "postgresql"

@@ -1,25 +1,29 @@
-The app is stateless: feed definitions live in the feed URLs themselves, nothing
-is stored server-side, so there is no in-app account to manage. Access control is
-the YunoHost permission on the app URL (visitors by default, since generating feeds
-is anonymous by design - restrict it to logged-in users if you do not want your
-instance used as an open scraping proxy).
+The app keeps its own user accounts (JWT login in the web UI), independent of
+YunoHost SSO. The admin account was created at install time from the
+`admin_email` question; its password is the `admin_password` answer, or a
+random one if you left the optional question empty. Read it with:
 
-To tweak runtime settings (log level, timezone, heap), edit the systemd unit or
-the environment file - note both are regenerated from templates on every upgrade:
+    sudo yunohost app setting rss-proxy root_secret_key
 
-    systemctl edit rss-proxy        # for the unit
-    cat /etc/rss-proxy/env          # env rendered from settings (jwt_secret, timezone)
+To reset it, change `root_secret_key` there, then `systemctl restart rss-proxy`
+and log in with that value: at boot the app registers it as an additional
+valid secret for the root account (the previous one keeps working until you
+delete it from the `user_secret` table).
 
-The JVM memory cap is `MemoryMax=768M` in the unit; raise it if you see heap
-dumps (`java_error_in_feedless.hprof` in the install dir).
+Feed generation is anonymous by design. Anyone who can reach the app URL can
+make it fetch web pages, so restrict the visitor permission on the app URL if
+you do not want your instance used as an open scraping proxy.
 
-The frontend is pinned to the upstream `2.1.1` image layers by sha256 digest in
-`scripts/_common.sh`. Upstream publishes no tarball and its backend repository was
-removed from GitHub, so updates are manual: pull new layer digests from the
-registry API, update `JAR_LAYER`/`PUBLIC_LAYER` and the manifest version, then
-`yunohost app upgrade`.
+Runtime settings live in /etc/rss-proxy/env (DB credentials, JWT secret,
+profiles); it is regenerated from templates on every upgrade or URL change:
 
-After any change to `conf/nginx.conf`, verify the subpath frontend rewrite on a
-subdir install (CI curl checks do not cover it):
+    cat /etc/rss-proxy/env
+    systemctl edit rss-proxy        # unit overrides (MemoryMax=768M)
 
-    curl -s https://example.tld/rss-proxy/ | grep '<base href="/rss-proxy/">'
+Feeds and users live in the PostgreSQL database `rss-proxy` on the standard
+instance; the JDBC URL and credentials are in the env file above. `psql` as
+root: `sudo -u postgres psql rss-proxy`.
+
+Updates: jar and frontend come from GitHub releases of the maintainer fork
+(https://github.com/quartztester/feedless) with `autoupdate_app_sources`; the
+manifest version tracks the upstream tag.
