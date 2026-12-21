@@ -22,6 +22,10 @@ chown -R "$app:www-data" "$install_dir"
 #=================================================
 ynh_script_progression "Restoring the PostgreSQL database..."
 
+# The dump's objects are owned by the app role, but the postgis extension must
+# be app-owned too (the app ALTERs it on startup); create it before loading.
+ynh_psql_db_shell "$db_name" <<< \
+	"CREATE EXTENSION IF NOT EXISTS postgis; ALTER EXTENSION postgis OWNER TO $db_user;"
 ynh_psql_db_shell "$db_name" < db.sql
 
 #=================================================
