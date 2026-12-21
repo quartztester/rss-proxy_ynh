@@ -7,7 +7,7 @@ name = "RSS-Proxy"
 description.en = "Create RSS, Atom and JSON feeds from any website using CSS selectors"
 description.fr = "Créez des flux RSS, Atom et JSON depuis n'importe quel site via des sélecteurs CSS"
 
-version = "0.3.0~ynh1"
+version = "0.3.1~ynh1"
 
 maintainers = ["damoeb"]
 
@@ -58,14 +58,14 @@ ram.runtime = "768M"
     [resources.sources]
         [resources.sources.main]
         url = "https://github.com/quartztester/feedless/releases/download/v0.3.1/app-0.3.1.tar.gz"
-        sha256 = "REPLACE_ME_JAR"
+        sha256 = "0aa20239e503ff6307e8473b66b9c3f7880d0d6f33c32d8f962b0ee90025b9bf"
         autoupdate.strategy = "latest_github_release"
         autoupdate.upstream = "https://github.com/quartztester/feedless"
         autoupdate.asset = "^app-.*\\.tar\\.gz$"
 
         [resources.sources.frontend]
         url = "https://github.com/quartztester/feedless/releases/download/v0.3.1/frontend-0.3.1.tar.gz"
-        sha256 = "REPLACE_ME_FE"
+        sha256 = "0d2487ae45534652ea9e2601e0cf454864a1adf91f31e80eb45a5cf1cbeb5ca1"
         autoupdate.strategy = "latest_github_release"
         autoupdate.upstream = "https://github.com/quartztester/feedless"
         autoupdate.asset = "^frontend-.*\\.tar\\.gz$"
