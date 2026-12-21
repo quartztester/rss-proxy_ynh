@@ -36,8 +36,8 @@ chmod 600 "/etc/$app/env"
 chown root:root "/etc/$app/env"
 
 # config.json carries the public apiUrl the SPA calls
-ynh_config_add --template="config.json" --destination="$install_dir/static/config.json" \
-	--owner="$app" --group="$app"
+ynh_config_add --template="config.json" --destination="$install_dir/static/config.json"
+chown "$app:$app" "$install_dir/static/config.json"
 
 #=================================================
 # START SYSTEMD SERVICE

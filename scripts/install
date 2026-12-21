@@ -31,8 +31,8 @@ ynh_setup_source --dest_dir="$install_dir"
 ynh_setup_source --dest_dir="$install_dir/static" --source_id="frontend"
 
 # Tells the SPA which API origin + product skin to use
-ynh_config_add --template="config.json" --destination="$install_dir/static/config.json" \
-	--owner="$app" --group="$app"
+ynh_config_add --template="config.json" --destination="$install_dir/static/config.json"
+chown "$app:$app" "$install_dir/static/config.json"
 
 chown -R "$app:www-data" "$install_dir"
 
