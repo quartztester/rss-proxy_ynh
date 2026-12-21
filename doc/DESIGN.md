@@ -7,7 +7,11 @@ Anything not mentioned below is standard YunoHost boilerplate identical in most 
 ## Lifecycle
 - **Install:** questions → two release tarballs via `ynh_setup_source` (jar + app-web bundle) → render config.json/env/systemd/nginx → superuser postgis setup → start with boot-log gate ([scripts/install L30-L47](../scripts/install#L30-L47)).
 - **Upgrade:** same sources re-fetched; settings survive via `set_default` ([scripts/upgrade L22-L29](../scripts/upgrade#L22-L29)). Data lives in PostgreSQL, untouched.
-- **Backup/restore:** files + `ynh_psql_dump_db` / `ynh_psql_execute_file_as_root` for the DB ([scripts/backup L23](../scripts/backup#L23), [scripts/restore L25](../scripts/restore#L25)).
+- **Backup/restore:** `ynh_backup` of files + `ynh_psql_dump_db "$db_name" > db.sql`; restore re-creates the app-owned postgis extension BEFORE loading the dump, then `ynh_psql_db_shell "$db_name" < db.sql` ([scripts/backup L23](../scripts/backup#L23), [scripts/restore L25-L29](../scripts/restore#L25-L29)). Nothing excluded; `static/config.json` and `/etc/$app/env` regenerate from settings on restore.
+- **Backup:** see Backup/restore above — DB dump in, files in, no exclusions, no regeneration surprises.
+- **Services:** one systemd unit (`rss-proxy.service`); no timers or sidecars — the app's schedulerLayer runs in-process.
+- **Email:** none from the package side — the `mail` profile is NOT in `prod,selfHosted`; outbound mail (magic links, reports) stays unconfigured (`APP_MAIL_SENDER` only satisfies the placeholder contract). "No mail" is the intended answer.
+- **Migration:** single-version package; `upgrade` re-renders templates (settings read back via `ynh_app_setting_get` so jwt/root secrets survive), then lets Flyway migrate the existing DB in-place on next boot — no version-hop logic, no PRE/POST_UPGRADE.d hooks needed.
 
 ## Decisions
 - **Source:** GitHub release assets of the fork, sha256-pinned with `autoupdate_asset` regexes for `app-*.tar.gz` / `frontend-*.tar.gz` ([manifest.toml L58-L71](../manifest.toml#L58-L71)); jar needs no node at install.
