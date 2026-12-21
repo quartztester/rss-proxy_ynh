@@ -19,14 +19,14 @@ Anything not mentioned below is standard YunoHost boilerplate identical in most 
 - **Auth:** `ldap`/`sso` = `not_relevant` — the app runs its own JWT login; root account seeded from `admin_email`+`root_secret_key` settings ([manifest.toml L25-L26](../manifest.toml#L25-L26), [scripts/install L17](../scripts/install#L17)); anonymous `/api/w2f` kept public deliberately (matches upstream semantics).
 - **Ports/firewall:** loopback only; no `--needs_exposed_ports`.
 - **Scheduler:** none (app's own schedulerLayer runs in-process).
-- **Sandboxing:** full example-unit hardening, `MemoryMax=768M` with `-XX:MaxRAMPercentage` ([conf/systemd.service L11-L17](../conf/systemd.service#L11-L17)); ehcache offheap (450MB declared) plus heap fits under the cap under load.
+- **Sandboxing:** full example-unit hardening, `-Xms256m -Xmx768m` heap with `MemoryMax=1100M` headroom above it ([conf/systemd.service L11-L17](../conf/systemd.service#L11-L17)); a `-XX:MaxRAMPercentage` sizing against the cgroup cap OOM-kills the JVM mid-Hibernate on a 768M cap (lab-proven, status=9/KILL crash-loop).
 - **Admin-surface:** no config panel; app registered as a YunoHost service with log tail; credential handling documented in doc/ADMIN.md.
 
 ## Don't break
 - The postgis `ALTER EXTENSION ... OWNER TO $db_user` step is load-bearing: without it, every pool connection fails on `CREATE EXTENSION` as a non-owner ([scripts/install L44-L47](../scripts/install#L44-L47), verified on lab PG15).
 - `change_url` must rerender nginx AND `static/config.json` (both embed domain/path); `ynh_config_change_url_nginx` alone leaves a stale `apiUrl` and stale base href ([scripts/change_url L26-L41](../scripts/change_url#L26-L41)).
-- `/etc/$app/env` is `600 root:root`: systemd reads `EnvironmentFile` before dropping privileges ([scripts/install L54-L56](../scripts/install#L54-L56)).
+- `/etc/$app/env` is `600 root:root`: systemd reads `EnvironmentFile` before dropping privileges ([scripts/install L54-L56](../scripts/install#L54-L56)). The template must also carry EVERY no-default `${APP_*}` placeholder the RELEASED jar's embedded `application*.yaml` resolves (prod demands MAIL_SENDER/DEFAULT_DATE_FORMAT/DEFAULT_TIME_FORMAT; code adds GIT_COMMIT + BUILD_TIMESTAMP) — enumerate from the jar (`python3 -c "import zipfile,re; ..."`), not the source repo, or a version bump crash-loops the app on `PlaceholderResolutionException`.
 - Boot gate string is `Started FeedlessApplicationKt` (renamed upstream from RichRssApplicationKt); timeout must stay ≥300s — first boot runs 96 Flyway migrations ([scripts/install L82](../scripts/install#L82)).
 - `wait_until` on every start path (install/upgrade/restore/change_url) or CI races the migrations.
-- Frontend tarball extracts FLAT (no `dist/` wrapper); `ynh_setup_source --source_id=frontend --dest_dir=static` depends on that layout ([scripts/install L31](../scripts/install#L31)).
+- Archive layouts are load-bearing, not incidental: the MAIN tarball holds `app.jar` at the archive ROOT → `in_subdir = false` in the manifest (default strip-components=1 makes tar SILENTLY drop it → `Unable to access jarfile`); the frontend tarball is `./`-prefixed → default `in_subdir = true` strips the `./` and extracts flat into `static/` ([manifest.toml L58-L71](../manifest.toml#L58-L71), [scripts/install L31](../scripts/install#L31)).
 - `state = "working"` in apps.toml stays off until upstream damoeb acknowledges the fork.
