@@ -59,6 +59,7 @@ ram.runtime = "768M"
         [resources.sources.main]
         url = "https://github.com/quartztester/feedless/releases/download/v0.3.1/app-0.3.1.tar.gz"
         sha256 = "0aa20239e503ff6307e8473b66b9c3f7880d0d6f33c32d8f962b0ee90025b9bf"
+        in_subdir = false
         autoupdate.strategy = "latest_github_release"
         autoupdate.upstream = "https://github.com/quartztester/feedless"
         autoupdate.asset = "^app-.*\\.tar\\.gz$"
