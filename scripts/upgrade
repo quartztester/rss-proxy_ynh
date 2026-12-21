@@ -49,7 +49,7 @@ chown -R "$app:www-data" "$install_dir"
 #=================================================
 ynh_script_progression "Configuring PostgreSQL database..."
 
-ynh_psql_execute_as_root --database="$db_name" --sql=\
+ynh_psql_db_shell "$db_name" <<< \
 	"CREATE EXTENSION IF NOT EXISTS postgis; ALTER EXTENSION postgis OWNER TO $db_user;"
 
 #=================================================

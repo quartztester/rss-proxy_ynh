@@ -43,7 +43,7 @@ ynh_script_progression "Configuring PostgreSQL database..."
 
 # The app's own connection init runs CREATE EXTENSION on every startup, which
 # only works if the app role owns the extension; create it as superuser once.
-ynh_psql_execute_as_root --database="$db_name" --sql=\
+ynh_psql_db_shell "$db_name" <<< \
 	"CREATE EXTENSION IF NOT EXISTS postgis; ALTER EXTENSION postgis OWNER TO $db_user;"
 
 #=================================================

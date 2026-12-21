@@ -20,7 +20,7 @@ ynh_backup "$install_dir"
 # BACKUP THE POSTGRESQL DATABASE
 #=================================================
 
-ynh_psql_dump_db --database="$db_name" > db.sql
+ynh_psql_dump_db "$db_name" > db.sql
 
 #=================================================
 # BACKUP SYSTEM CONFIGURATION
