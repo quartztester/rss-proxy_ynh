@@ -8,9 +8,9 @@ User=__APP__
 Group=__APP__
 WorkingDirectory=__INSTALL_DIR__
 EnvironmentFile=/etc/__APP__/env
-ExecStart=/usr/bin/java -XX:+UseContainerSupport -XX:MaxRAMPercentage=85.0 -XX:+HeapDumpOnOutOfMemoryError -Dspring.profiles.active=prod,selfHosted -Dfile.encoding=UTF-8 -jar app.jar
+ExecStart=/usr/bin/java -Xms256m -Xmx768m -XX:+HeapDumpOnOutOfMemoryError -Dspring.profiles.active=prod,selfHosted -Dfile.encoding=UTF-8 -jar app.jar
 Restart=on-failure
-MemoryMax=768M
+MemoryMax=1100M
 StandardOutput=append:/var/log/__APP__/__APP__.log
 StandardError=inherit
 
