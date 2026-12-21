@@ -1,33 +1,32 @@
 # rss-proxy — packaging design
 
-RSS-Proxy generates RSS/Atom/JSON feeds from arbitrary websites via CSS selectors. The property that shapes this package: upstream v2 ("feedless") ships only as Docker image layers — the backend source repo was deleted upstream — so the package consumes digest-pinned image layers and runs the jar natively.
+RSS-Proxy generates RSS/Atom/JSON feeds from arbitrary websites via CSS selectors. The property that shapes this package: upstream v2 ("feedless") development continues only in the maintainer fork [quartztester/feedless](https://github.com/quartztester/feedless) (original repo deleted), which publishes the release jars the package consumes; fork PRs #1–#5 exist to make `prod,selfHosted` boot on a Debian 12 JRE and serve the SPA from disk.
 
 Anything not mentioned below is standard YunoHost boilerplate identical in most packages.
 
 ## Lifecycle
-- **Install:** questions → fetch digest-pinned jar + frontend layers from Docker registry, checksum-verify, extract ([scripts/_common.sh L11-L36](../scripts/_common.sh#L11-L36)) → render env/systemd/nginx → start with boot-log gate → web surface.
-- **Upgrade:** identical to install; layers re-fetched only when the pinned digest differs from `fetched_jar_layer` ([scripts/_common.sh L25](../scripts/_common.sh#L25)); jwt secret and settings survive (`set_default`, [scripts/upgrade L22-L25](../scripts/upgrade#L22-L25)).
-- **Backup/restore:** install dir, /etc, nginx, systemd, logrotate, logs archived; nothing regenerated on restore — jar travels inside the archive ([scripts/backup L17-L36](../scripts/backup#L17-L36)).
+- **Install:** questions → two release tarballs via `ynh_setup_source` (jar + app-web bundle) → render config.json/env/systemd/nginx → superuser postgis setup → start with boot-log gate ([scripts/install L30-L47](../scripts/install#L30-L47)).
+- **Upgrade:** same sources re-fetched; settings survive via `set_default` ([scripts/upgrade L22-L29](../scripts/upgrade#L22-L29)). Data lives in PostgreSQL, untouched.
+- **Backup/restore:** files + `ynh_psql_dump_db` / `ynh_psql_execute_file_as_root` for the DB ([scripts/backup L23](../scripts/backup#L23), [scripts/restore L25](../scripts/restore#L25)).
 
 ## Decisions
-- **Source:** no tarball exists upstream ([scripts/_common.sh L7](../scripts/_common.sh#L7)); two Docker layer digests pinned in `_common.sh` ([scripts/_common.sh L8-L9](../scripts/_common.sh#L8-L9)), fetched live from registry-1.docker.io with an anonymous pull token and sha256-verified before use ([scripts/_common.sh L13-L18](../scripts/_common.sh#L13-L18)); manifest carries no `[sources]` block, so autoupdate_app_sources cannot bump this app — updates are manual via the registry API (see doc/ADMIN.md).
-- **Runtime:** distro `default-jre-headless` via apt ([manifest.toml L54-L55](../manifest.toml#L54-L55)); jar run natively, no container runtime.
-- **Services:** single systemd unit only; upstream's docker-compose `rich-puppeteer` sidecar is not needed — the app's own HTTP fetcher does the scraping.
-- **Storage:** no database; the `legacy,cache,static` Spring profiles run stateless ([conf/systemd.service L11](../conf/systemd.service#L11)); feeds are generated per request.
-- **Auth:** `ldap`/`sso` = `not_relevant` ([manifest.toml L25-L26](../manifest.toml#L25-L26)) — the app's own JWT/root auth stays inside; app surface is public to `visitors` ([manifest.toml L40-L42](../manifest.toml#L40-L42)).
-- **Email:** no mail.
-- **Path:** subdir-capable despite a hardcoded `<base href="/">` in the Angular frontend: nginx rewrites it to `$base_href` on the exact-match location ([conf/nginx.conf L4-L11](../conf/nginx.conf#L4-L11)); `APP_HOST_URL`/`APP_API_GATEWAY_URL` track domain+path ([conf/env L4-L5](../conf/env#L4-L5)).
+- **Source:** GitHub release assets of the fork, sha256-pinned with `autoupdate_asset` regexes for `app-*.tar.gz` / `frontend-*.tar.gz` ([manifest.toml L58-L71](../manifest.toml#L58-L71)); jar needs no node at install.
+- **Runtime:** distro `default-jre-headless` = OpenJDK 17 on bookworm; fork PR #4 keeps every class ≤ major 61 outside MRJAR (Lucene 9, no Java 19 APIs) — do not bump Lucene or reintroduce `Locale.of`-style calls or the jar dies on Debian 12 ([conf/systemd.service L11](../conf/systemd.service#L11)).
+- **Profiles:** `prod,selfHosted` — the selfHosted group excludes sso/analytics/order; billing beans are `order`-gated in the fork ([conf/systemd.service L11](../conf/systemd.service#L11)).
+- **Storage:** PostgreSQL via `[resources.database]` ([manifest.toml L85-L86](../manifest.toml#L85-L86)); the app's connection-init-sql runs `CREATE EXTENSION IF NOT EXISTS postgis` on every pooled connection, which only stays idempotent when the app role OWNS the extension — install creates it as postgres superuser then `ALTER EXTENSION ... OWNER TO $db_user` ([scripts/install L44-L47](../scripts/install#L44-L47)); proven lab-verified that non-owner re-run errors.
+- **Frontend:** app-web production build served by the jar from `$install_dir/static` (`spring.web.resources.static-locations=file:./static` + fork PR #5 security permits); `static/config.json` carries `apiUrl`/`product` ([conf/config.json](../conf/config.json), [scripts/install L33-L35](../scripts/install#L33-L35)); fork PR #3 makes that fetch relative so subpath installs work.
+- **Path:** subdir SPA: nginx rewrites `<base href="/">` and serves index.html for SPA deep-link 404s; `/api/`, `/graphql`, `/actuator/` locations are excluded from the 404→SPA interception so API errors stay JSON ([conf/nginx.conf L4-L37](../conf/nginx.conf#L4-L37)).
+- **Auth:** `ldap`/`sso` = `not_relevant` — the app runs its own JWT login; root account seeded from `admin_email`+`root_secret_key` settings ([manifest.toml L25-L26](../manifest.toml#L25-L26), [scripts/install L17](../scripts/install#L17)); anonymous `/api/w2f` kept public deliberately (matches upstream semantics).
 - **Ports/firewall:** loopback only; no `--needs_exposed_ports`.
-- **Scheduler:** none.
-- **Migration:** no version hops yet; `jwt_secret` generated once and preserved across re-renders via `set_default` ([scripts/install L14-L17](../scripts/install#L14-L17)); `fetched_jar_layer` setting gates layer re-download ([scripts/_common.sh L23-L25](../scripts/_common.sh#L23-L25)).
-- **Sandboxing:** full example-unit hardening, no relaxations ([conf/systemd.service L18-L45](../conf/systemd.service#L18-L45)); `MemoryMax=768M` with `-XX:MaxRAMPercentage` so the JVM sizes itself under the cgroup cap ([conf/systemd.service L11-L13](../conf/systemd.service#L11-L13)).
-- **Backup:** everything on-disk in/out ([scripts/backup L17-L36](../scripts/backup#L17-L36)); `/var/cache/$app` intentionally not archived — layers are re-fetchable and checksum-pinned.
-- **Admin-surface:** no config panel; app registered as a YunoHost service with log tail ([scripts/install L51](../scripts/install#L51)); layer-bump procedure in doc/ADMIN.md.
+- **Scheduler:** none (app's own schedulerLayer runs in-process).
+- **Sandboxing:** full example-unit hardening, `MemoryMax=768M` with `-XX:MaxRAMPercentage` ([conf/systemd.service L11-L17](../conf/systemd.service#L11-L17)); ehcache offheap (450MB declared) plus heap fits under the cap under load.
+- **Admin-surface:** no config panel; app registered as a YunoHost service with log tail; credential handling documented in doc/ADMIN.md.
 
 ## Don't break
-- The exact-match `location = __PATH__/` proxies `/index.html`, not `/`: backend answers `/` as `text/plain`, and nginx `sub_filter` skips non-`text/html` — merging the two locations breaks the subpath base-href rewrite ([conf/nginx.conf L3-L11](../conf/nginx.conf#L3-L11)).
-- `change_url` must rerender the nginx template (`ynh_config_add_nginx`), not `ynh_config_change_url_nginx` — the sed-based helper cannot update the `sub_filter` base href ([scripts/change_url L26-L28](../scripts/change_url#L26-L28)).
-- `/api/legacy/settings` answering 200 unauthenticated is upstream behavior (public settings endpoint), proven live; do not "harden" it behind main permission ([tests.toml L12-L14](../tests.toml#L12-L14)).
-- `/etc/$app/env` is `600 root:root`: systemd (PID 1) reads `EnvironmentFile` before dropping privileges; relaxing ownership is unnecessary ([scripts/install L33-L35](../scripts/install#L33-L35)).
-- No `[sources]` in the manifest is deliberate — a decoy src URL would let autoupdate bump a version the layer digests don't match ([manifest.toml L44-L55](../manifest.toml#L44-L55)).
-- Layer digests pin `damoeb/rss-proxy` image content; the manifest version cannot be validated against upstream source. Never mark `state = "working"` in apps.toml.
+- The postgis `ALTER EXTENSION ... OWNER TO $db_user` step is load-bearing: without it, every pool connection fails on `CREATE EXTENSION` as a non-owner ([scripts/install L44-L47](../scripts/install#L44-L47), verified on lab PG15).
+- `change_url` must rerender nginx AND `static/config.json` (both embed domain/path); `ynh_config_change_url_nginx` alone leaves a stale `apiUrl` and stale base href ([scripts/change_url L26-L41](../scripts/change_url#L26-L41)).
+- `/etc/$app/env` is `600 root:root`: systemd reads `EnvironmentFile` before dropping privileges ([scripts/install L54-L56](../scripts/install#L54-L56)).
+- Boot gate string is `Started FeedlessApplicationKt` (renamed upstream from RichRssApplicationKt); timeout must stay ≥300s — first boot runs 96 Flyway migrations ([scripts/install L82](../scripts/install#L82)).
+- `wait_until` on every start path (install/upgrade/restore/change_url) or CI races the migrations.
+- Frontend tarball extracts FLAT (no `dist/` wrapper); `ynh_setup_source --source_id=frontend --dest_dir=static` depends on that layout ([scripts/install L31](../scripts/install#L31)).
+- `state = "working"` in apps.toml stays off until upstream damoeb acknowledges the fork.
